@@ -1,0 +1,12 @@
+# Dependency list for a later implementation phase.
+# Do not install these packages for the template itself.
+numpy
+pandas
+scikit-learn
+matplotlib
+seaborn
+jupyter
+shap
+streamlit
+joblib
+pytest
