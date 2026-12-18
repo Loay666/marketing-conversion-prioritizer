@@ -1,12 +1,11 @@
 # Python
 __pycache__/
 *.py[cod]
-*.egg-info/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 
-# Virtual environments and secrets
+# Environments and secrets
 .venv/
 venv/
 env/
@@ -16,13 +15,11 @@ env/
 # Jupyter
 .ipynb_checkpoints/
 
-# Datasets and trained artifacts stay out of this template repository
+# Datasets and generated artifacts stay out of the template repository
 data/raw/*
 data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
-models/*
-!models/.gitkeep
 *.csv
 *.tsv
 *.xlsx
@@ -33,6 +30,21 @@ models/*
 *.pickle
 *.joblib
 *.h5
+
+Member_01_Data_EDA/outputs/figures/*
+Member_01_Data_EDA/outputs/reports/*
+!Member_01_Data_EDA/outputs/figures/.gitkeep
+!Member_01_Data_EDA/outputs/reports/.gitkeep
+
+Member_02_Model_Development/models/*
+Member_02_Model_Development/outputs/reports/*
+!Member_02_Model_Development/models/.gitkeep
+!Member_02_Model_Development/outputs/reports/.gitkeep
+
+Member_03_Evaluation_Deployment/outputs/figures/*
+Member_03_Evaluation_Deployment/outputs/reports/*
+!Member_03_Evaluation_Deployment/outputs/figures/.gitkeep
+!Member_03_Evaluation_Deployment/outputs/reports/.gitkeep
 
 # OS and editors
 .DS_Store

@@ -1,29 +1,35 @@
-"""Configuration placeholders for the Marketing Conversion Prioritizer.
+"""Settings for the Marketing Conversion Prioritizer.
 
-This module records intended settings only. It does not load data, build
-features, train models, or start the dashboard.
+Template only. This module does not load bank-full.csv, clean rows, or train a model.
 """
 
-# TODO: Replace with the local raw-data filename after the dataset is obtained.
-RAW_DATA_PATH = "data/raw/PLACEHOLDER.csv"
+# TODO: Place the UCI file here locally. Do not commit it.
+RAW_DATA_PATH = "data/raw/bank-full.csv"
 
-# TODO: Replace with the processed-table filename during implementation.
-PROCESSED_DATA_PATH = "data/processed/PLACEHOLDER.csv"
+# TODO: Point this at the cleaned table once Member 01 writes it locally.
+PROCESSED_DATA_PATH = "data/processed/bank_full_precontact.csv"
 
-# TODO: Set the binary conversion label column name from the chosen dataset.
-TARGET_COLUMN = "converted"
+# UCI Bank Marketing target. "yes" means the client subscribed a term deposit.
+TARGET_COLUMN = "y"
+POSITIVE_LABEL = "yes"
 
-# TODO: List predictor columns once the schema is confirmed.
-FEATURE_COLUMNS: list[str] = []
+# duration is known only after the call and leaks the outcome for pre-contact ranking.
+LEAKAGE_COLUMNS = ("duration",)
 
-# TODO: Keep this seed fixed when reproducible splits are implemented.
+# In bank-full.csv, -1 means the client was not contacted in a previous campaign.
+PDAYS_NOT_PREVIOUSLY_CONTACTED = -1
+
+# These bank-full.csv fields use the category "unknown" for an unrecorded value.
+UNKNOWN_CATEGORY_COLUMNS = ("job", "education", "contact", "poutcome")
+
+# TODO: Keep this seed fixed when a later split is implemented.
 RANDOM_STATE = 42
 
 # TODO: Confirm the hold-out fraction before any split is coded.
 TEST_SIZE = 0.2
 
-# TODO: Point this at the directory that will store saved models later.
-MODEL_DIR = "models"
-
-# TODO: Define the score cutoff used to flag high-priority leads.
+# TODO: Choose a contact-priority cutoff after evaluation exists.
 PRIORITY_THRESHOLD = 0.5
+
+# Future fitted artifacts. The directory is empty in this template.
+MODEL_DIR = "Member_02_Model_Development/models"

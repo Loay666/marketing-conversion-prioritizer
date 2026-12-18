@@ -1,5 +1,5 @@
-# Dependency list for a later implementation phase.
-# Do not install these packages for the template itself.
+# Libraries for a later implementation phase.
+# Do not install them while this repository is still a template.
 numpy
 pandas
 scikit-learn

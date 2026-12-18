@@ -1,12 +1,6 @@
-"""Test template for preprocessing.
+"""Test template for Member 02 preprocessing.
 
-These tests document intended behavior. They are skipped until the module is implemented.
+TODO: Assert learned encoding is fit on training rows only.
+TODO: Assert duration is dropped before a pipeline is fit.
+TODO: Assert pdays is not scaled while -1 is still present as a sentinel.
 """
-
-import pytest
-
-
-@pytest.mark.skip(reason="Template only: preprocessing is not implemented.")
-def test_clean_leads_contract():
-    """TODO: Assert that cleaning drops or repairs rows only according to the written rules."""
-    raise AssertionError("Replace this skipped test during implementation.")
