@@ -1,0 +1,23 @@
+
+BANK MARKETING - DATA INSIGHTS REPORT
+
+1. Target Distribution
+- Customers who subscribed: 5289
+- Customers who did not subscribe: 39922
+- Subscription rate: 11.70%
+
+2. Job Analysis
+- Highest subscription rate: student
+- Subscription rate: 28.68%
+
+3. Previous Campaign Analysis
+- Best previous campaign outcome: success
+- Subscription rate: 64.73%
+
+4. Cleaning Decisions
+- Duplicate rows were removed.
+- Missing values were checked and handled when present.
+- pdays = -1 was recoded to 0.
+- A previously_contacted feature was created.
+- Valid outliers were retained.
+- duration and campaign were excluded from pre-campaign prediction features.
