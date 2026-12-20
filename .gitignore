@@ -51,3 +51,10 @@ Member_03_Evaluation_Deployment/outputs/reports/*
 Thumbs.db
 .idea/
 .vscode/
+
+# Completed project artifacts (override the template-wide ignores above)
+!Member_02_Model_Development/models/*.joblib
+!Member_02_Model_Development/reports/*.csv
+!Member_03_Evaluation_Deployment/reports/*.csv
+!Member_03_Evaluation_Deployment/reports/*.joblib
+!Member_03_Evaluation_Deployment/reports/*.npy
