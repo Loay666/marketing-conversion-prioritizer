@@ -1,0 +1,25 @@
+{
+  "threshold": 0.62,
+  "source": "train out-of-fold F1-maximising grid search (step 0.01)",
+  "oof_accuracy": 0.8689172749391727,
+  "oof_precision": 0.44893872647176614,
+  "oof_recall": 0.5298983691798629,
+  "oof_f1": 0.486070460704607,
+  "oof_roc_auc": 0.795378290219458,
+  "oof_pr_auc": 0.4422277692537328,
+  "baseline_threshold": 0.5,
+  "at_baseline_threshold": {
+    "threshold": 0.5,
+    "accuracy": 0.821748506967485,
+    "precision": 0.35075431034482757,
+    "recall": 0.6154573386906169,
+    "f1": 0.44684684684684683
+  },
+  "at_selected_threshold": {
+    "threshold": 0.62,
+    "accuracy": 0.8689172749391727,
+    "precision": 0.44893872647176614,
+    "recall": 0.5298983691798629,
+    "f1": 0.486070460704607
+  }
+}

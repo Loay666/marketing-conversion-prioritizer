@@ -1,60 +1,38 @@
-# Python
+# Python caches / compiled files
 __pycache__/
 *.py[cod]
 .pytest_cache/
-.mypy_cache/
-.ruff_cache/
+.ipynb_checkpoints/
+*.egg-info/
 
-# Environments and secrets
+# Virtual environments
 .venv/
 venv/
 env/
-.env
-.env.*
 
-# Jupyter
-.ipynb_checkpoints/
-
-# Datasets and generated artifacts stay out of the template repository
-data/raw/*
-data/processed/*
-!data/raw/.gitkeep
-!data/processed/.gitkeep
-*.csv
-*.tsv
-*.xlsx
-*.xls
-*.parquet
-*.feather
-*.pkl
-*.pickle
-*.joblib
-*.h5
-
-Member_01_Data_EDA/outputs/figures/*
-Member_01_Data_EDA/outputs/reports/*
-!Member_01_Data_EDA/outputs/figures/.gitkeep
-!Member_01_Data_EDA/outputs/reports/.gitkeep
-
-Member_02_Model_Development/models/*
-Member_02_Model_Development/outputs/reports/*
-!Member_02_Model_Development/models/.gitkeep
-!Member_02_Model_Development/outputs/reports/.gitkeep
-
-Member_03_Evaluation_Deployment/outputs/figures/*
-Member_03_Evaluation_Deployment/outputs/reports/*
-!Member_03_Evaluation_Deployment/outputs/figures/.gitkeep
-!Member_03_Evaluation_Deployment/outputs/reports/.gitkeep
-
-# OS and editors
+# OS / editor files
 .DS_Store
 Thumbs.db
-.idea/
 .vscode/
+.idea/
 
-# Completed project artifacts (override the template-wide ignores above)
-!Member_02_Model_Development/models/*.joblib
-!Member_02_Model_Development/reports/*.csv
-!Member_03_Evaluation_Deployment/reports/*.csv
-!Member_03_Evaluation_Deployment/reports/*.joblib
-!Member_03_Evaluation_Deployment/reports/*.npy
+# Streamlit secrets
+.streamlit/secrets.toml
+
+# Temporary files
+*.log
+*.tmp
+
+# Raw UCI data is downloaded locally, not committed (see data/README.md)
+data/bank-full.csv
+data/bank-names.txt
+data/raw/*.csv
+data/raw/*.zip
+
+# Local-only model archives
+archive/
+catboost_info/
+
+# Keep placeholder files
+!data/raw/.gitkeep
+!data/processed/.gitkeep

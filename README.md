@@ -1,186 +1,290 @@
-# Bank Marketing Conversion Prediction & Prioritizer
+# Bank Marketing Conversion Prioritizer
 
-Predict which bank-marketing clients will subscribe to a term deposit and **rank them for
-contact** using a leakage-free machine-learning pipeline, SHAP explanations and a Streamlit app.
+Rank bank-marketing clients by how likely they are to subscribe to a term deposit, using
+**only information known before the call** — so the campaign team contacts the most
+promising clients first.
 
-## 1. Project Overview
+> **University ML project — rebuilt and integrated.**
+> Model: tuned `HistGradientBoostingClassifier` (`class_weight="balanced"`).
+> Test ROC-AUC **0.801** · Accuracy **0.825** at threshold 0.50 (verified baseline,
+> reproduced bit-exactly) · Accuracy **0.871** / F1 **0.496** at the train-OOF-selected
+> threshold 0.62.
 
-Banks contact many clients who are not interested in a term deposit. This project builds a
-binary classifier for the UCI Bank Marketing dataset (`y`: `yes` = subscribed, `no` = not),
-using only information known **before** the marketing call. The final deliverable is a saved
-model that scores raw client records, plus a dashboard that shows predictions, explanations and
-evaluation results.
+---
 
-## 2. Problem Statement & Objectives
+## Table of contents
 
-- **Problem:** improve marketing efficiency by identifying likely subscribers in advance.
-- **Objectives:** clean/explore data (M1); engineer features, compare and tune three classifiers
-  without data leakage (M2); evaluate once on the untouched test set, analyse errors, assess
-  reliability, explain predictions and deploy an app (M3).
-- **Task:** binary classification + contact prioritisation (ranking).
+- [Problem & approach](#problem--approach)
+- [Dataset](#dataset)
+- [Results](#results)
+- [Project structure](#project-structure)
+- [Quick start](#quick-start)
+- [Streamlit application](#streamlit-application)
+- [Testing](#testing)
+- [Reproducibility & methodology](#reproducibility--methodology)
+- [Documentation](#documentation)
+- [Team workspaces](#team-workspaces)
+- [Credits & licence](#credits--licence)
 
-## 3. Dataset
+---
 
-| Item | Detail |
+## Problem & approach
+
+The UCI Bank Marketing dataset contains 45,211 phone calls from a Portuguese retail bank;
+only **11.70 %** of clients subscribed. Calling everyone wastes effort, and a model that
+predicts "no" for everyone already scores 88.30 % accuracy — so accuracy alone is
+meaningless.
+
+The project therefore treats the task as **contact prioritisation**:
+
+1. **Exclude leakage.** `duration` (call length) is only known after the call and is never
+   used; `campaign` is excluded too. The pipeline enforces this with a leakage guard.
+2. **Engineer pre-call features.** `was_contacted_before`, `previous_success`,
+   `has_any_loan`, `has_negative_balance`, `age_group`, signed-log `balance`, recoded
+   `pdays` — all inside the pipeline, fitted on training data only.
+3. **Compare three algorithms** with 5-fold cross-validation on the training split:
+   Logistic Regression, Random Forest and HistGradientBoosting (genuine defaults and tuned).
+4. **Select on ranking quality** (CV ROC-AUC, PR-AUC tie-break), never on the test set.
+5. **Choose the operating threshold on train out-of-fold scores** and report the
+   accuracy / F1 / recall trade-off honestly.
+6. **Explain every score** with SHAP (global importance + per-client contributions).
+7. **Ship it**: a tested Streamlit app, a concise integration notebook, and full docs.
+
+---
+
+## Dataset
+
+| | |
 |---|---|
-| Raw file | `data/bank-full.csv` (UCI, semicolon-separated, 45,211 × 17) |
-| Cleaned file | `M1-Aya/bank_marketing_cleaned.xlsx` (45,211 × 18) |
-| Target | `y` → 1 (`yes`) / 0 (`no`) |
-| Class balance | 39,922 no (88.30%) / 5,289 yes (11.70%) |
-| Excluded by M1 | `duration`, `campaign` (only known after/during the call) |
-| Derived by M1 | `previously_contacted` (`pdays > 0`; `pdays = -1` recoded to 0) |
+| Source | [UCI Bank Marketing (ID 222)](https://archive.ics.uci.edu/dataset/222/bank+marketing) — Moro, Cortez & Rita (2014), CC BY 4.0 |
+| Modelling input | `Member_01_Data_EDA/bank_marketing_cleaned.xlsx` — 45,211 rows × 18 columns |
+| Raw file (optional) | `data/bank-full.csv` — not committed; see [`data/README.md`](data/README.md) |
+| Target | `y` — `yes` 5,289 (11.70 %) / `no` 39,922 (88.30 %) |
+| Missing / duplicates | 0 / 0 |
+| Features used | 14 pre-call columns (see [`docs/DATA_INSIGHTS.md`](docs/DATA_INSIGHTS.md)) |
+| Excluded | `duration` (post-call), `campaign`, `previously_contacted` (re-derived) |
 
-`unknown` is a recorded category in this dataset (not missing data). Duplicates were checked,
-invalid values inspected and valid outliers retained by Member 01.
+Three data-driven insights (full evidence in [`docs/DATA_INSIGHTS.md`](docs/DATA_INSIGHTS.md)):
 
-## 4. Technologies
+1. **Classes are imbalanced** — a "always no" model scores 88.30 % accuracy; use ranking
+   metrics and an explicit threshold.
+2. **A successful previous campaign is the strongest signal** — `poutcome = success`
+   converts at 64.73 % vs 9.16 % for `unknown` (7.1×).
+3. **Channel and timing matter** — `cellular` 14.92 % vs `unknown` 4.07 %; May (13,766
+   calls) converts at 6.72 %, March at 51.99 %.
 
-Python 3.12 · pandas 3.0 · NumPy 2.2 · scikit-learn 1.9 (Pipelines, ColumnTransformer,
-StratifiedKFold, RandomizedSearchCV) · SHAP 0.54 · matplotlib/seaborn · joblib · Streamlit 1.68 ·
-Jupyter/nbconvert · openpyxl.
+---
 
-## 5. Architecture & Responsibilities
+## Results
 
-| Member | Folder | Responsibility | Key outputs |
-|---|---|---|---|
-| 01 | `M1-Aya/` (preserved) | Data understanding, cleaning, EDA, insights, cleaned dataset | `bank_marketing_cleaned.xlsx`, `Data_&_EDA_.ipynb`, `Data_Insights_Report.txt` |
-| 02 | `Member_02_Model_Development/` | Official split, feature engineering, pipelines, genuine baselines, imbalance study, tuning, selection, prediction API | `m02_pipeline.py`, `train_models.py`, `predict.py`, `models/`, `reports/`, `M2.ipynb` |
-| 03 | `Member_03_Evaluation_XAI_Deployment/` | Final test evaluation, error/reliability analysis, SHAP, visual reports | `evaluation.py`, `error_analysis.py`, `explainability.py`, `reports/`, `visualizations/` |
-| App | `app/app.py` | Streamlit UI consuming saved artifacts | No training inside the app |
-| Consolidated | `Final_Project.ipynb` | Executable end-to-end presentation notebook | 24 cells, executed in order |
+### Final test set (9,043 untouched clients, seed 42)
 
-**Data flow:** `M1-Aya/bank_marketing_cleaned.xlsx` → `m02_pipeline.split_data()` (seed 42,
-stratified 20% test) → train-only CV/tuning → `models/best_model.joblib` → M3 final test
-evaluation + SHAP → Streamlit app and `Final_Project.ipynb`. The test split is never used for
-model selection.
+| Threshold | Accuracy | Precision | Recall | F1 | Specificity | ROC-AUC | PR-AUC |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 0.50 — baseline | 0.8252 | 0.3580 | 0.6229 | 0.4546 | 0.8520 | **0.8014** | 0.4575 |
+| **0.62 — train-OOF F1-optimal** | **0.8708** | **0.4563** | 0.5425 | **0.4957** | **0.9143** | **0.8014** | 0.4575 |
 
-## 6. Model Development (Member 02)
+Confusion matrix at 0.50: `TN 6803 · FP 1182 · FN 399 · TP 659`.
+Raising the threshold to 0.62 cuts false positives by 42 % and raises accuracy by 4.6
+points, at the cost of 85 more missed subscribers — a documented business trade-off, not a
+free win. The threshold was chosen **without touching the test set**.
 
-- Three algorithms with identical preprocessing: Logistic Regression, Random Forest and
-  Hist Gradient Boosting. Real sklearn-default baselines are reported separately from the
-  `class_weight='balanced'` imbalance experiment.
-- Feature engineering: added `was_contacted_before`, `previous_success`, `has_any_loan`,
-  `has_negative_balance`, `age_group`; modified `pdays`, `balance`, `previous`; removed
-  `duration`, `campaign` and M1's duplicate `previously_contacted`.
-- All imputation/encoding/scaling happens **inside** pipelines → no cross-validation leakage.
-- Tuning: RandomizedSearchCV (5 folds, 10 iterations, ROC-AUC objective) on the train split.
-  Default vs tuned re-scored on different folds (`random_state=7`) to reduce selection bias.
+### Cross-validation on the training split (5-fold, seed 42)
 
-**Train-only cross-validation results (actual):**
+| Algorithm | Tuned ROC-AUC | Tuned PR-AUC | Tuned F1 @0.50 | Fit time / fold |
+|---|---:|---:|---:|---:|
+| Logistic Regression | 0.7682 | 0.4016 | 0.3853 | 0.36 s |
+| Random Forest | 0.7884 | 0.4321 | 0.4468 | 5.86 s |
+| **HistGradientBoosting** | **0.7955** | **0.4453** | **0.4472** | 3.85 s |
 
-| Model | Genuine default ROC-AUC | Tuned ROC-AUC | Tuned PR-AUC |
-|---|---:|---:|---:|
-| LogisticRegression | 0.7674 | 0.7699 | 0.4035 |
-| RandomForest | 0.7697 | 0.7885 | 0.4299 |
-| **HistGradientBoosting (selected)** | **0.7944** | **0.7952** | **0.4417** |
+Full comparison, tuning, headroom analysis (LightGBM / CatBoost / blends give ≤ +0.002
+AUC and are not shipped) and error analysis: [`docs/MODEL_EVALUATION.md`](docs/MODEL_EVALUATION.md).
 
-## 7. Final Test Results (Member 03)
+> **Scores are ranking scores, not calibrated probabilities.** `class_weight="balanced"`
+> shifts the scores; a score of 0.93 corresponds to ~70 % observed subscription. The app
+> and all reports label the output accordingly.
 
-The selected fitted model was evaluated **once** on the untouched test split (9,043 clients):
+### Top SHAP features
 
-| Accuracy | Precision | Recall | F1 | ROC-AUC | PR-AUC | Specificity |
-|---:|---:|---:|---:|---:|---:|---:|
-| 0.8252 | 0.3580 | 0.6229 | 0.4546 | 0.8014 | 0.4575 | 0.8520 |
+`contact_unknown` (0.264) · `previous_success` (0.214) · `has_any_loan` (0.180) ·
+`contact_cellular` (0.168) · `balance` (0.143) · `month_may` (0.120) · `day` (0.119) ·
+`age` (0.111). See [`docs/XAI_REPORT.md`](docs/XAI_REPORT.md).
 
-Confusion matrix: TP 659 · FP 1,182 · TN 6,803 · FN 399. Full details:
-[`Member_03_Evaluation_XAI_Deployment/reports/evaluation_report.md`](Member_03_Evaluation_XAI_Deployment/reports/evaluation_report.md).
+---
 
-**Reliability:** the tuned model uses class weighting, so `predict_proba` outputs are
-**ranking scores, not calibrated probabilities**. Train-only out-of-fold Brier score: 0.1578;
-reliability diagram uses no test information.
+## Project structure
 
-## 8. Explainability
+```
+marketing-conversion-prioritizer/
+├── app.py                          # Streamlit application (5 sections)
+├── config.py                       # single source of truth for paths & constants
+├── Final_Project.ipynb             # short integration notebook (imports src.*, runs end-to-end)
+├── requirements.txt                # verified, installable dependency ranges
+├── pytest.ini
+├── src/
+│   ├── __init__.py                 # makes root + Member 02 importable
+│   ├── data_loader.py              # dataset access, quality report, leakage audit, insights
+│   ├── preprocessing.py            # leakage guard, pipeline access, encoded matrix
+│   ├── feature_engineering.py      # feature catalogue + before/after CV comparison
+│   ├── train.py                    # CV comparison of 3 algorithms, selection, threshold, save
+│   ├── evaluate.py                 # final test evaluation, operating-point study, error analysis
+│   ├── explainability.py           # SHAP global + corrected local examples
+│   └── predict.py                  # single-client and batch prediction API
+├── models/                         # best_model.joblib, input_schema.json, model_info.json, operating_point.json
+├── outputs/
+│   ├── reports/                    # metrics JSON, comparison CSVs, SHAP CSVs, error analysis
+│   └── figures/                    # ROC, PR, confusion matrix, calibration, SHAP plots
+├── tests/                          # 85 pytest tests (data, preprocessing, models, predictions, app, notebook)
+├── docs/
+│   ├── PROJECT_AUDIT.md            # what was wrong, what was fixed, integration risks
+│   ├── DATA_INSIGHTS.md            # problem, data dictionary, cleaning, 5 insights, limitations
+│   ├── MODEL_EVALUATION.md         # protocol, CV, test, threshold trade-off, errors, calibration
+│   ├── XAI_REPORT.md               # SHAP method, global/local explanations, limitations
+│   ├── MODEL_CARD.md               # intended use, metrics, fairness, limitations
+│   ├── DEPLOYMENT_GUIDE.md         # local setup, Streamlit Cloud / HF Spaces / Docker
+│   └── TEST_REPORT.md              # actual test run evidence
+├── data/README.md                  # raw data source & download instructions
+├── Member_01_Data_EDA/             # Member 01 workspace (read-only)
+├── Member_02_Model_Development/    # Member 02 workspace (read-only)
+└── Member_03_Evaluation_Deployment/# Member 03 workspace (read-only)
+```
 
-SHAP is computed on the encoded pipeline matrix (global mean |SHAP| + beeswarm; local waterfall
-for individual clients; fallback to a permutation explainer when needed). Leading signals:
-`contact_unknown` (0.264), `previous_success` (0.214), `has_any_loan` (0.180),
-`contact_cellular` (0.168), `balance` (0.143). These associations agree with bank-marketing
-domain knowledge but **do not prove causation**; see
-[`explainability_report.md`](Member_03_Evaluation_XAI_Deployment/reports/explainability_report.md).
+The three `Member_*` folders are the original team members' deliverables and are treated
+as **read-only inputs**. All new code lives at the root and in `src/`, and all generated
+artifacts go to `models/` and `outputs/`.
 
-Examples of saved visualizations:
-[ROC curve](Member_03_Evaluation_XAI_Deployment/visualizations/roc_curve.png) ·
-[Confusion matrix](Member_03_Evaluation_XAI_Deployment/visualizations/confusion_matrix.png) ·
-[Global importance](Member_03_Evaluation_XAI_Deployment/visualizations/global_feature_importance.png) ·
-[SHAP summary](Member_03_Evaluation_XAI_Deployment/visualizations/shap_summary_beeswarm.png) ·
-[Local waterfall](Member_03_Evaluation_XAI_Deployment/visualizations/shap_waterfall_true_positive.png).
+---
 
-## 9. Streamlit Application
-
-The app loads the saved model and reports only — no training happens at runtime. Tabs:
-Overview, Client Input & Prediction (single + batch CSV), Explainability and Model Performance.
-Inputs are generated from `models/input_schema.json`, so widget columns always match the model.
-The score is shown as a ranking score with a contact-priority band, never as a calibrated
-probability.
-
-## 10. Installation & How to Run
+## Quick start
 
 ```bash
-# from the project root
-pip install -r requirements.txt
+# 1. environment
+python -m venv .venv
+# Windows:  .\.venv\Scripts\Activate.ps1
+# macOS/Linux:  source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 
-# 1) Member 02 (already executed; artifacts are committed) — optional re-run
-python Member_02_Model_Development/train_models.py --cv 5 --n-iter 10
-
-# 2) Member 03 evaluation / error analysis / XAI (already executed)
-python Member_03_Evaluation_XAI_Deployment/evaluation.py
-python Member_03_Evaluation_XAI_Deployment/error_analysis.py
-python Member_03_Evaluation_XAI_Deployment/explainability.py
-
-# 3) Launch the application
-streamlit run app/app.py
-
-# 4) Run the consolidated notebook
-jupyter nbconvert --to notebook --execute --inplace Final_Project.ipynb
+# 2. run the app (uses the committed artifacts — no training needed)
+streamlit run app.py
 ```
 
-All paths are resolved relative to the project root (or the module's own location); run the
-commands from the repository root. The raw `bank-full.csv` is intentionally not committed (the
-template's `.gitignore` excludes datasets); download it from UCI into `data/` if you want the
-final notebook to display the raw-data checks. The notebook also works without it by using M1's
-committed cleaned file.
+Reproduce the pipeline from scratch (optional, ~1 minute):
 
-## 11. Repository Structure
-
-```text
-.
-├── M1-Aya/                              # Member 01 (preserved)
-│   ├── Data_&_EDA_.ipynb
-│   ├── bank_marketing_cleaned.xlsx
-│   ├── Data_Insights_Report.txt
-│   └── app (1).py                       # original M1 input-validation prototype
-├── data/                                # raw UCI dataset + column names
-├── Member_02_Model_Development/
-│   ├── M2.ipynb
-│   ├── m02_pipeline.py
-│   ├── train_models.py
-│   ├── predict.py
-│   ├── models/                          # best model, 3 tuned models, schema, info
-│   ├── reports/                         # comparisons, tuning results, feature log
-│   └── README.md
-├── Member_03_Evaluation_XAI_Deployment/
-│   ├── evaluation.py
-│   ├── error_analysis.py
-│   ├── explainability.py
-│   ├── reports/                         # metrics, errors, reliability, SHAP artifacts
-│   ├── visualizations/                  # PNG plots for the app/notebook
-│   └── README.md
-├── app/app.py
-├── Final_Project.ipynb
-├── requirements.txt
-└── .gitignore
+```bash
+python -m src.train           # CV comparison + selection + threshold -> models/
+python -m src.evaluate        # test metrics + error analysis + operating point -> outputs/
+python -m src.explainability  # SHAP global + local -> outputs/
 ```
 
-**GitHub mapping.** The existing remote template uses `Member_01_Data_EDA/` for Member 01,
-`Member_03_Evaluation_Deployment/` for Member 03 and a root-level `app.py`. The local folders
-`M1-Aya/`, `Member_03_Evaluation_XAI_Deployment/` and `app/app.py` map to those locations on
-upload; the code resolves both folder names where needed.
+Python API:
 
-## 12. Team Contributions
+```python
+from src.predict import predict_client, predict_batch, load_schema
 
-- **Member 01 (aya):** dataset acquisition, EDA, cleaning decisions, cleaned dataset, insights
-  report and the original input-form prototype.
-- **Member 02:** preprocessing/feature-engineering pipelines, genuine baselines, imbalance study,
-  cross-validation, hyperparameter tuning, model selection, saved artifacts and prediction API.
-- **Member 03:** one-off final test evaluation, threshold/error/reliability analysis, SHAP global
-  and local explanations, visual reports, Streamlit application and consolidated notebook.
+record = {
+    "age": 35, "job": "management", "marital": "married", "education": "tertiary",
+    "default": "no", "balance": 1500, "housing": "no", "loan": "no",
+    "contact": "cellular", "day": 15, "month": "oct",
+    "pdays": 92, "previous": 1, "poutcome": "success",
+}
+result = predict_client(record, threshold=0.62)
+# {'prediction': 'yes', 'score': 0.95..., 'threshold': 0.62, 'warnings': [], 'note': '...'}
+```
+
+`predict_client` validates types, allowed categories and ranges; `predict_batch` (and
+`score_frame`) accepts a CSV/DataFrame, ignores post-call columns with a warning, and
+returns scores, ranks and priority bands.
+
+---
+
+## Streamlit application
+
+`streamlit run app.py` → <http://localhost:8501>
+
+| Section | Features |
+|---|---|
+| **Overview** | model summary, test metrics, "ranking score not probability" notice, dataset facts |
+| **Client Input & Prediction** | 14-field validated form, threshold slider (default 0.50, shows the OOF 0.62 outcome), ranking score, priority band, live SHAP explanation, CSV batch upload with ranked output and download |
+| **Explainability** | global importance bar chart, SHAP beeswarm, saved true-positive / false-positive waterfalls, live local explanation for the last scored client, full report |
+| **Model Performance** | test metrics, operating-point trade-off table, CV model comparison, confusion matrix, ROC / PR / score-distribution curves, error analysis by group with example false positives and negatives, reliability diagram with "not calibrated" notice |
+| **Data & Insights** | raw-vs-cleaned quality table, leakage audit, data-driven insights, feature-engineering catalogue, preprocessing steps |
+
+**Graceful error handling:** every panel checks that its artifact exists and shows a
+message naming the command that regenerates it (`python -m src.train`, `python -m
+src.evaluate`, `python -m src.explainability`) instead of crashing. Invalid inputs are
+rejected with a clear message; out-of-range values and unknown categories produce warnings.
+Missing-artifact behaviour is covered by tests.
+
+---
+
+## Testing
+
+```bash
+python -m pytest -q
+```
+
+| Module | What it verifies |
+|---|---|
+| `tests/test_data.py` | dataset shape/columns/target balance, zero missing & duplicates, split determinism & disjointness, quality report, leakage audit, insights |
+| `tests/test_preprocessing.py` | leakage guard, stateless feature engineering, pdays/balance transforms, pipeline structure, train-only fitting, unseen-category handling, scaler only for linear models |
+| `tests/test_models.py` | artifacts, schema contract, 3-algorithm comparison, tuning improves or matches, **bit-exact reproduction of the committed baseline metrics**, accuracy floor, operating-point study, XAI artifacts |
+| `tests/test_predictions.py` | prediction contract, threshold behaviour, determinism, column-order invariance, validation errors/warnings, `duration` has zero influence on scores, local SHAP, saved local examples are distinct and correct |
+| `tests/test_app.py` | Streamlit `AppTest`: startup, all 5 sections, form submission, threshold slider, explainability flow, missing-model and missing-metrics handling |
+| `tests/test_notebook.py` | notebook is short and non-destructive; executes end-to-end with zero error outputs and reproduces the baseline |
+
+Actual results of the latest full run: [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md).
+
+---
+
+## Reproducibility & methodology
+
+- **One official split** (`test_size=0.2`, stratified, `random_state=42`) rebuilt by
+  `m02_pipeline.split_data`, so the test rows are exactly the ones the baseline was
+  evaluated on.
+- **No leakage:** feature engineering, imputation, encoding and scaling all live inside the
+  saved `Pipeline`; the test split is never loaded by `src/train.py`.
+- **No test-set tuning:** hyper-parameters come from Member 02's train-only
+  `RandomizedSearchCV`; the operating threshold is selected on train out-of-fold scores.
+- **Bit-exact baseline:** at threshold 0.50 the root pipeline reproduces
+  `accuracy 0.8251686387260865`, `roc_auc 0.8013774645986745`,
+  `pr_auc 0.45745970638046185` and confusion matrix `[[6803, 1182], [399, 659]]`.
+- **Fixed seeds everywhere** (42), deterministic artifacts.
+- **Environment:** Python 3.11.2, scikit-learn 1.9.0, pandas 2.3.3, numpy 2.4.4,
+  shap 0.51.0, streamlit 1.68.0.
+
+---
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [`docs/PROJECT_AUDIT.md`](docs/PROJECT_AUDIT.md) | audit of the original repository: what was wrong, what was already correct, leakage review, headroom analysis, integration risks |
+| [`docs/DATA_INSIGHTS.md`](docs/DATA_INSIGHTS.md) | problem definition, data source & dictionary, before/after cleaning, five evidence-backed insights, leakage audit, limitations |
+| [`docs/MODEL_EVALUATION.md`](docs/MODEL_EVALUATION.md) | protocol, CV comparison of three algorithms, tuning, final test metrics, operating-point trade-off, threshold sweep, error analysis, reliability, baseline vs final |
+| [`docs/XAI_REPORT.md`](docs/XAI_REPORT.md) | SHAP method, global importance, directional analysis, two local examples, appropriate/inappropriate uses, limitations |
+| [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md) | intended use, factors, metrics, subgroup behaviour, ethical considerations, limitations |
+| [`docs/DEPLOYMENT_GUIDE.md`](docs/DEPLOYMENT_GUIDE.md) | local setup, Streamlit Cloud / Hugging Face Spaces / Docker, git publishing, troubleshooting |
+| [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md) | exact commands and results of the full test run |
+
+---
+
+## Team workspaces
+
+| Folder | Owner | Contents |
+|---|---|---|
+| `Member_01_Data_EDA/` | Member 01 | EDA notebook, cleaned dataset (`bank_marketing_cleaned.xlsx`), insights report, form prototype |
+| `Member_02_Model_Development/` | Member 02 | pipeline definition, training/tuning scripts, prediction function, fitted models, baseline reports |
+| `Member_03_Evaluation_Deployment/` | Member 03 | evaluation, error analysis, SHAP explainability scripts, reports and visualizations |
+
+These folders were **not modified** during the rebuild (verified by SHA-256 before/after);
+the root `src/` package reuses their functions and artifacts read-only.
+
+---
+
+## Credits & licence
+
+- **Dataset:** S. Moro, P. Cortez and P. Rita, *A Data-Driven Approach to Predict the
+  Success of Bank Telemarketing*, Decision Support Systems 62:22–31, 2014. UCI Machine
+  Learning Repository, CC BY 4.0.
+- **Code:** university course project. Reuse for educational purposes with attribution.

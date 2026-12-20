@@ -1,0 +1,130 @@
+{
+  "features": {
+    "age": {
+      "type": "numeric",
+      "min": 18.0,
+      "max": 95.0,
+      "median": 39.0
+    },
+    "job": {
+      "type": "categorical",
+      "allowed": [
+        "admin.",
+        "blue-collar",
+        "entrepreneur",
+        "housemaid",
+        "management",
+        "retired",
+        "self-employed",
+        "services",
+        "student",
+        "technician",
+        "unemployed",
+        "unknown"
+      ]
+    },
+    "marital": {
+      "type": "categorical",
+      "allowed": [
+        "divorced",
+        "married",
+        "single"
+      ]
+    },
+    "education": {
+      "type": "categorical",
+      "allowed": [
+        "primary",
+        "secondary",
+        "tertiary",
+        "unknown"
+      ]
+    },
+    "default": {
+      "type": "categorical",
+      "allowed": [
+        "no",
+        "yes"
+      ]
+    },
+    "balance": {
+      "type": "numeric",
+      "min": -8019.0,
+      "max": 102127.0,
+      "median": 451.0
+    },
+    "housing": {
+      "type": "categorical",
+      "allowed": [
+        "no",
+        "yes"
+      ]
+    },
+    "loan": {
+      "type": "categorical",
+      "allowed": [
+        "no",
+        "yes"
+      ]
+    },
+    "contact": {
+      "type": "categorical",
+      "allowed": [
+        "cellular",
+        "telephone",
+        "unknown"
+      ]
+    },
+    "day": {
+      "type": "numeric",
+      "min": 1.0,
+      "max": 31.0,
+      "median": 16.0
+    },
+    "month": {
+      "type": "categorical",
+      "allowed": [
+        "apr",
+        "aug",
+        "dec",
+        "feb",
+        "jan",
+        "jul",
+        "jun",
+        "mar",
+        "may",
+        "nov",
+        "oct",
+        "sep"
+      ]
+    },
+    "pdays": {
+      "type": "numeric",
+      "min": 0.0,
+      "max": 871.0,
+      "median": 0.0
+    },
+    "previous": {
+      "type": "numeric",
+      "min": 0.0,
+      "max": 275.0,
+      "median": 0.0
+    },
+    "poutcome": {
+      "type": "categorical",
+      "allowed": [
+        "failure",
+        "other",
+        "success",
+        "unknown"
+      ]
+    }
+  },
+  "ignored_if_present": [
+    "duration",
+    "campaign",
+    "previously_contacted"
+  ],
+  "target": "y",
+  "positive_class": "yes"
+}

@@ -1,0 +1,5 @@
+outcome,count
+TN (correct no),6803
+FP (over-contacted),1182
+TP (correct yes),659
+FN (missed subscriber),399

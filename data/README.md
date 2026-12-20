@@ -1,78 +1,67 @@
 # Data
 
-`raw/` is reserved for the untouched UCI file. `processed/` is reserved for tables produced later. Both folders are empty. Do not commit `bank-full.csv` or any extract. `.gitignore` blocks common table and model extensions.
+## Source
 
-## Dataset
+**UCI Machine Learning Repository — Bank Marketing** (dataset ID 222)
+<https://archive.ics.uci.edu/dataset/222/bank+marketing>
 
-| Item | Value |
-| --- | --- |
-| Collection | UCI Bank Marketing |
-| File | `bank-full.csv` |
-| Citation | S. Moro, P. Rita, and P. Cortez, Bank Marketing, UCI Machine Learning Repository |
-| Source page | https://archive.ics.uci.edu/dataset/222/bank+marketing |
-| Included in this repository | No |
+Citation: S. Moro, P. Cortez and P. Rita. *A Data-Driven Approach to Predict the Success of
+Bank Telemarketing.* Decision Support Systems, 62:22-31, 2014.
 
-UCI describes `bank-full.csv` as the full, date-ordered campaign table: one row per client contact, with client attributes, the current campaign contact, previous-campaign history, and the outcome. The publisher reports 45,211 rows and 17 columns. That count is the archive description, not a measurement from this project.
+Licence: CC BY 4.0 (UCI Machine Learning Repository).
 
-## Target
+## Files
 
-`y` is the binary label. `yes` means the client subscribed a term deposit. `no` means the client did not. The operational goal is to rank clients before contact, not only to print a yes/no label.
+| Path | Committed? | Description |
+|---|---|---|
+| `Member_01_Data_EDA/bank_marketing_cleaned.xlsx` | yes | Cleaned dataset produced by Member 01 — **the single modelling input** (45,211 × 18). |
+| `data/bank-full.csv` | no (git-ignored) | Raw UCI export (45,211 × 17, `;`-separated). Optional: only used for the raw-vs-cleaned quality comparison. |
+| `data/bank-names.txt` | no (git-ignored) | Raw attribute description from the UCI archive. |
 
-## Columns
+## Getting the raw file (optional)
 
-Client:
+```bash
+# from the repository root
+curl -L -o data/raw/bank-marketing.zip "https://archive.ics.uci.edu/static/public/222/bank+marketing.zip"
+unzip -o data/raw/bank-marketing.zip bank.zip -d data/raw
+unzip -o data/raw/bank.zip bank-full.csv bank-names.txt -d data/
+```
 
-| Column | Role |
-| --- | --- |
-| `age` | Numeric age |
-| `job` | Categorical job. Includes the level `unknown` |
-| `marital` | `married`, `divorced`, or `single`. UCI notes that `divorced` also covers widowed |
-| `education` | `unknown`, `secondary`, `primary`, or `tertiary` |
-| `default` | Has credit in default? `yes` or `no` |
-| `balance` | Average yearly balance in euros |
-| `housing` | Has a housing loan? `yes` or `no` |
-| `loan` | Has a personal loan? `yes` or `no` |
+(`bank-marketing.zip` contains `bank.zip`, which contains `bank-full.csv` and
+`bank-names.txt`.)
 
-Current campaign contact:
+If the raw file is missing, the project still runs: `src.data_loader` reads Member 01's
+cleaned file and `quality_report()` simply omits the "raw" row instead of inventing numbers.
 
-| Column | Role |
-| --- | --- |
-| `contact` | `unknown`, `telephone`, or `cellular` |
-| `day` | Day of month of the last contact |
-| `month` | Month of the last contact |
-| `duration` | Last contact length in seconds. Exclude from pre-contact features |
+## Schema of the cleaned file
 
-History:
+| Column | Type | Notes |
+|---|---|---|
+| `age` | numeric | 18–95 |
+| `job` | categorical | 12 levels, `unknown` = 288 |
+| `marital` | categorical | divorced / married / single |
+| `education` | categorical | primary / secondary / tertiary / unknown (1,857) |
+| `default` | categorical | no / yes / unknown |
+| `balance` | numeric | −8,019 to 102,127; heavy right tail |
+| `housing` | categorical | no / yes |
+| `loan` | categorical | no / yes |
+| `contact` | categorical | cellular / telephone / unknown (13,020) |
+| `day` | numeric | 1–31, day of the last contact |
+| `month` | categorical | jan … dec |
+| `duration` | numeric | **excluded** — measured during the call (leakage) |
+| `campaign` | numeric | **excluded** — contacts made during this campaign |
+| `pdays` | numeric | 0 = never contacted before (36,954 rows); raw UCI uses −1 |
+| `previous` | numeric | contacts before this campaign |
+| `poutcome` | categorical | success / failure / other / unknown (36,959) |
+| `previously_contacted` | numeric | derived by Member 01; **excluded** — re-derived inside the pipeline as `was_contacted_before` |
+| `y` | target | `yes` (5,289 / 11.70 %) / `no` (39,922 / 88.30 %) |
 
-| Column | Role |
-| --- | --- |
-| `campaign` | Contacts during this campaign, including the last contact |
-| `pdays` | Days since the previous campaign contact |
-| `previous` | Contacts before this campaign |
-| `poutcome` | Previous campaign outcome: `unknown`, `other`, `failure`, or `success` |
+`unknown` is a recorded category in the original data, not a missing value; the dataset has
+0 missing cells and 0 duplicate rows.
 
-## `duration` and target leakage
+## Leakage warning
 
-`duration` is measured after the phone call ends. Longer calls are strongly tied to subscription, but a prioritizer that runs before the call cannot know the duration. Using it would leak the outcome into the features and overstate how well the model can choose whom to dial. Member 02 must leave `duration` out of the pre-contact feature set. It may be mentioned only as a leakage warning.
-
-## `pdays = -1`
-
-In `bank-full.csv`, `pdays = -1` is a sentinel, not a negative waiting time. It means the client was not contacted in a previous campaign. `previous` is then typically 0. Later code must not average `-1` with real day counts. A later binary flag such as "contacted before" can be derived from `pdays != -1`. The older UCI extract used `999` for the same idea. This project uses the `bank-full.csv` encoding, so the sentinel is `-1`.
-
-## Categorical `unknown`
-
-`unknown` is an explicit category, not an empty CSV cell. It appears on:
-
-- `job`
-- `education`
-- `contact`
-- `poutcome`
-
-Member 01 should document how each `unknown` level will be kept, grouped, or encoded. Do not drop those rows in the template, and do not treat `unknown` as a numeric missing value.
-
-## Local storage rules
-
-1. Obtain `bank-full.csv` outside this template step.
-2. Store it only at `data/raw/bank-full.csv` on a local machine.
-3. Record the download date beside this file when that happens.
-4. Write derived tables under `data/processed/` and keep them out of Git.
+`duration` is the call length and is only known **after** the call. Using it produces a
+ROC-AUC above 0.9 offline and a useless model in production. It is excluded everywhere:
+in the pipeline, in the schema, in the SHAP input and in the app. `campaign` is excluded
+as well because Member 01's input form does not collect it.

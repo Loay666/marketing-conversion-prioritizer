@@ -1,0 +1,31 @@
+{
+  "best_model": "HistGradientBoosting",
+  "best_params": {
+    "model__l2_regularization": 0.2801635158716261,
+    "model__learning_rate": 0.029180149047462245,
+    "model__max_iter": 300,
+    "model__max_leaf_nodes": 31,
+    "model__min_samples_leaf": 50
+  },
+  "random_state": 42,
+  "test_size": 0.2,
+  "selection_evidence": {
+    "selection_folds": "StratifiedKFold(5, shuffle=True, random_state=7) on TRAIN only",
+    "tuned_cv_roc_auc": {
+      "LogisticRegression": 0.7698978755999712,
+      "RandomForest": 0.7884765215999784,
+      "HistGradientBoosting": 0.7952188007082953
+    },
+    "tuned_cv_pr_auc": {
+      "LogisticRegression": 0.4034827455286353,
+      "RandomForest": 0.42988647965366916,
+      "HistGradientBoosting": 0.4417447581482251
+    },
+    "genuine_default_cv_roc_auc": {
+      "LogisticRegression": 0.7688973449680417,
+      "RandomForest": 0.7697243644105335,
+      "HistGradientBoosting": 0.7943813950054797
+    }
+  },
+  "probability_note": "Tuned models use class_weight='balanced': scores are for RANKING, not calibrated probabilities."
+}

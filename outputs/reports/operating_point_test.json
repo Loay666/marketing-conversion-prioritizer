@@ -1,0 +1,33 @@
+{
+  "baseline_threshold": {
+    "threshold": 0.5,
+    "accuracy": 0.8251686387260865,
+    "precision": 0.35795763172189027,
+    "recall": 0.6228733459357277,
+    "f1": 0.45463953087271475,
+    "roc_auc": 0.8013774645986745,
+    "pr_auc": 0.45745970638046185,
+    "specificity": 0.8519724483406387,
+    "true_positive": 659,
+    "false_positive": 1182,
+    "true_negative": 6803,
+    "false_negative": 399
+  },
+  "oof_selected_threshold": {
+    "threshold": 0.62,
+    "accuracy": 0.8708393232334403,
+    "precision": 0.4562798092209857,
+    "recall": 0.5425330812854442,
+    "f1": 0.49568221070811747,
+    "roc_auc": 0.8013774645986745,
+    "pr_auc": 0.45745970638046185,
+    "specificity": 0.9143393863494051,
+    "true_positive": 574,
+    "false_positive": 684,
+    "true_negative": 7301,
+    "false_negative": 484
+  },
+  "oof_threshold_value": 0.62,
+  "threshold_source": "train out-of-fold F1-maximising grid search (step 0.01)",
+  "note": "Both rows use the same untouched test split and the same model; only the decision threshold differs. ROC-AUC and PR-AUC are threshold-independent."
+}

@@ -1,17 +1,20 @@
-# Core data science stack (tested with Python 3.12)
-numpy==2.2.1
-pandas==3.0.3
-scipy==1.18.0
-scikit-learn==1.9.0
-matplotlib==3.10.9
-seaborn==0.13.2
-openpyxl==3.1.5
-joblib==1.5.3
+# Core data science stack
+# Verified with Python 3.11.2 on 2026-12-20 (versions in the trailing comments).
+numpy>=2.0,<3            # tested 2.4.4
+pandas>=2.2,<3           # tested 2.3.3
+scipy>=1.13,<2           # tested 1.17.1
+scikit-learn>=1.5,<2     # tested 1.9.0
+matplotlib>=3.8,<4       # tested 3.10.9
+seaborn>=0.13,<1         # tested 0.13.2
+openpyxl>=3.1,<4         # tested 3.1.5 (reads Member 01's .xlsx)
+joblib>=1.4,<2           # tested 1.5.3
 
 # Explainable AI and deployment
-shap==0.54.1
-streamlit==1.68.0
+shap>=0.46,<1            # tested 0.51.0
+streamlit>=1.50,<2       # tested 1.68.0
 
-# Notebook execution
-jupyter==1.1.1
-nbconvert==7.17.1
+# Notebook execution and tests
+nbclient>=0.10,<1        # tested 0.11.0
+nbformat>=5.10,<6        # tested 5.11.1
+ipykernel>=6.29,<8       # tested 7.4.0
+pytest>=8,<10            # tested 9.2.0

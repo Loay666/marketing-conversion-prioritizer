@@ -1,0 +1,65 @@
+{
+  "best_model": "HistGradientBoosting",
+  "pipeline_steps": [
+    "fe",
+    "pre",
+    "model"
+  ],
+  "best_params": {
+    "categorical_features": "from_dtype",
+    "class_weight": "balanced",
+    "early_stopping": "auto",
+    "interaction_cst": null,
+    "l2_regularization": 0.2801635158716261,
+    "learning_rate": 0.029180149047462245,
+    "loss": "log_loss",
+    "max_bins": 255,
+    "max_depth": null,
+    "max_features": 1.0,
+    "max_iter": 300,
+    "max_leaf_nodes": 31,
+    "min_samples_leaf": 50,
+    "monotonic_cst": null,
+    "n_iter_no_change": 10,
+    "random_state": 42,
+    "scoring": "loss",
+    "tol": 1e-07,
+    "validation_fraction": 0.1,
+    "verbose": 0,
+    "warm_start": false
+  },
+  "params_source": "Member_02_Model_Development/models/*_tuned.joblib (validated params)",
+  "random_state": 42,
+  "test_size": 0.2,
+  "train_rows": 36168,
+  "positive_rate_train": 0.11698186241981863,
+  "cv_folds": 5,
+  "selection_metric": "ROC-AUC (PR-AUC tie-break), train CV only",
+  "selection_evidence": {
+    "tuned_cv_roc_auc": {
+      "LogisticRegression": 0.7682236379460778,
+      "RandomForest": 0.7884142695055093,
+      "HistGradientBoosting": 0.7955489677075934
+    },
+    "tuned_cv_pr_auc": {
+      "LogisticRegression": 0.40155471242534907,
+      "RandomForest": 0.43212555094128247,
+      "HistGradientBoosting": 0.44530295839491385
+    },
+    "default_cv_roc_auc": {
+      "LogisticRegression": 0.7673781213581268,
+      "RandomForest": 0.7700288018678514,
+      "HistGradientBoosting": 0.7949766919892198
+    },
+    "tuned_cv_accuracy": {
+      "LogisticRegression": 0.7659254589169284,
+      "RandomForest": 0.8304300845803155,
+      "HistGradientBoosting": 0.8217482875101565
+    }
+  },
+  "default_threshold": 0.5,
+  "oof_selected_threshold": 0.62,
+  "probability_note": "Tuned models use class_weight='balanced': predict_proba scores are RANKING scores, not calibrated probabilities.",
+  "feature_note": "Feature engineering, imputation, encoding and scaling are all inside the saved Pipeline, which accepts raw client rows.",
+  "trained_at": "2026-12-20 22:27:25"
+}
